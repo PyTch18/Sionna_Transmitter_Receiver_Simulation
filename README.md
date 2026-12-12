@@ -1,146 +1,57 @@
-# Ray-Tracing Based Wireless Channel Modeling in Pankow (Sionna RT)
+# Ray-Tracing Channel Model of Pankow, Berlin (Sionna RT)
 
-This project implements a geometry-based wireless channel simulation in a realistic 3D model of the Pankow area in Berlin using NVIDIA Sionna RT. It evaluates propagation at 3.5 GHz and 28 GHz with a single transmitter and multiple receivers along a street canyon, and extracts channel metrics such as path loss, power delay profile (PDP), and RMS delay spread.
+I built this for the Mobile Communication Networks course at GIU Berlin. It uses NVIDIA Sionna RT to simulate wireless channels in a 3D model of part of Pankow, Berlin. One transmitter covers a street with 15 receivers along it, at 3.5 GHz and 28 GHz, and the code works out the path loss, power delay profile (PDP) and RMS delay spread.
 
----
+## Setup
 
-## Project Overview
+- Scene: Pankow street canyon, exported to Mitsuba XML (`Areas/Pankow/Pankow.xml`)
+- Transmitter: one antenna at about 10 m height
+- Receivers: 15 along the street at about 1.5 m height
+- Frequencies: 3.5 GHz and 28 GHz
+- Ray tracing: line of sight, reflection, refraction and diffraction, with a max depth of 3
 
-- **Environment:** Pankow outdoor urban scene with buildings and street canyon from a Sionna/Mitsuba XML scene.
-- **Tools/Libraries:**
-  - Python 3.11
-  - TensorFlow + Sionna RT
-  - Mitsuba (geometry backend)
-  - Matplotlib, NumPy
-- **Frequencies:** 3.5 GHz and 28 GHz.
-- **Nodes:**
-  - 1 transmitter (Tx) at ~10 m height.
-  - 15 receivers (Rx) along a street line at ~1.5 m height.
+The script uses Mitsuba to find the scene bounds and the street corridor, so every transmitter and receiver ends up inside the map.
 
-The simulation uses deterministic ray tracing with line-of-sight, reflections, refraction, and diffraction enabled to approximate realistic 5G-like channels in an urban canyon.
+## Results
 
----
+- `3.5GHz_Lp.png`, `28GHz_Lp.png`: path loss against distance for each frequency
+- `PDP.png`: power delay profile and RMS delay spread for one receiver
+- `pankow_rays_3GHz.png`, `pankow_rays_28GHz.png`: 3D renders of the traced rays
 
-## Repository Structure
+The full write-up is in `Sionna_Project_Report.pdf`.
+
+## Running it
+
+You need Python 3.11. A CUDA GPU helps a lot with speed.
+
 ```
-.
-├── Sionna_Code.py                # Full reproducible Python script for RT + analysis
-├── Interactive_Simulation.ipynb  # Jupyter notebook with interactive 3D previews
-├── Areas/
-│   └── Pankow/
-│       └── Pankow.xml            # 3D scene geometry
-├── figures/
-│   ├── 3.5GHz_Lp.jpg             # Path loss vs distance @ 3.5 GHz
-│   ├── 2.8GHz_Lp.jpg             # Path loss vs distance @ 28 GHz
-│   ├── PDP.jpg                   # Power delay profile + RMS delay spread
-│   ├── pankow_rays_3GHz.jpg      # 3D ray visualization @ 3.5 GHz
-│   └── pankow_rays_28GHz.jpg     # 3D ray visualization @ 28 GHz
-├── Project_Description.pdf       # Original university project brief
-└── README.md
-```
----
-
-## Features
-
-- **Automatic scene bounds:**
-  Uses Mitsuba to compute global scene bounds and the building corridor so that all Tx/Rx positions stay inside the visible area, not outside the ground plane.
-
-- **Configurable layout and parameters:**
-  Number of receivers, Tx height, Rx line, margins, and frequency list are adjustable via a small configuration section at the top of the script/notebook.
-
-- **Ray-tracing with Sionna RT:**
-  Uses `PathSolver` to compute multipath components (amplitudes and delays) for Tx–Rx pairs at 3.5 and 28 GHz. Reflection, refraction, and diffraction are enabled with a configurable path depth.
-
-- **Channel metrics:**
-  From the channel impulse response (CIR), the code computes:
-  - Path loss per receiver vs Tx–Rx distance.
-  - PDP and RMS delay spread for a selected receiver.
-
-- **Visualization:**
-  - 2D plots for path loss and PDP.
-  - Static 3D renders of rays in the Pankow scene.
-  - Interactive 3D ray viewer in the notebook via `scene.preview(...)`.
-
----
-
-## Getting Started
-
-### 1. Prerequisites
-
-- Python 3.11
-- A virtual environment (recommended)
-- CUDA-capable GPU if you want reasonable ray-tracing performance
-
-### 2. Install dependencies
-
-Create and activate venv (optional)
 python -m venv .venv
-
-Windows:
-```
-.venv\Scripts\activate
-```
-Linux/macOS:
-```
-source .venv/bin/activate
-```
-Install core dependencies
-```
+source .venv/bin/activate        # on Windows: .venv\Scripts\activate
 pip install tensorflow sionna mitsuba matplotlib numpy jupyter
 ```
-Make sure the versions of Sionna RT and Mitsuba you install are compatible.
 
-### 3. Scene files
+Sionna and Mitsuba have to be compatible versions. `Imports_Tester.py` checks which Sionna modules your install provides, since their import paths change between releases.
 
-If you use a different path, update `scene_path` in `Sionna_Code.py` and `Interactive_Simulation.ipynb`.
+Then use either:
 
----
+- `python Sionna_Code.py` to run everything and save the ray renders, or
+- `Interactive_Simulation.ipynb` to run it step by step. The `scene.preview(...)` cells open an interactive 3D view of the rays.
 
-## How to Run
+The settings (`num_rx`, `frequencies`, transmitter height and so on) are near the top of each file. If you move the scene, update `scene_path`.
 
-### Option A: Full script
+## Files
 
-python Sionna_Code.py
+| Path | What it is |
+| --- | --- |
+| `Sionna_Code.py` | Full simulation script |
+| `Interactive_Simulation.ipynb` | Notebook version with 3D previews |
+| `Imports_Tester.py` | Checks the Sionna imports |
+| `Areas/Pankow/` | The Pankow scene used in the project |
+| `Areas/Uni/`, `Areas/osm/` | Other scenes and OpenStreetMap exports I tried |
+| `Mitsuba/` | Mitsuba Blender add-on, for exporting scenes from Blender |
+| `Project_Description.pdf` | Course brief |
+| `Sionna_Project_Report.pdf` | Report |
 
+## Author
 
-This will:
-
-- Load the Pankow scene.
-- Place Tx/Rx inside the building corridor.
-- Run Sionna RT at 3.5 and 28 GHz.
-- Save:
-  - Ray images: `pankow_rays_3GHz.png`, `pankow_rays_28GHz.png`.
-  - Path-loss plots and the PDP plot (shown via Matplotlib, and optionally saved).
-
-### Option B: Interactive notebook
-
-
-In the notebook:
-
-1. Run cells in order: imports → configuration → helper functions → scene loading → Tx/Rx placement → ray tracing → plots.
-2. Use the cells that call `scene.preview(...)` to open interactive 3D widgets with rays.
-3. Adjust parameters (e.g., `num_rx`, `frequencies`) in the configuration cell and re-run downstream cells to compare scenarios.
-
----
-
-## Example Outputs
-
-- Path loss vs distance at 3.5 GHz and 28 GHz.
-- 3D ray visualizations for both carrier frequencies.
-- PDP and RMS delay spread for a selected receiver.
-
-These can be reused in reports or presentations illustrating the simulation results.
-
----
-
-## Authors
-
-- Amr Mohsen  
-
-Developed as part of the **Mobile Communication Networks / Wireless Communication** course at GIU Berlin.
-
----
-
-## License
-
-Note: The Pankow scene files may be subject to NVIDIA/Sionna licensing terms and are not redistributed in this repository. Please obtain them from the official Sionna RT distribution or generate your own scene.
+Amr Mohsen
